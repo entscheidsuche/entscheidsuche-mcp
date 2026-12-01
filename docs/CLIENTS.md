@@ -330,7 +330,11 @@ Debugging.
 
 ## Hinweise zu Datenschutz und Lizenz
 
-- Der MCP-Server selbst speichert keine Anfragen.
+- Der MCP-Server protokolliert je Aufruf Zeitpunkt, IP-Adresse, anfragendes
+  Programm, aufgerufene Funktion und Status, im Normalbetrieb jedoch nicht
+  den Wortlaut der Suchanfragen. Die Protokolle werden nach spätestens drei
+  Monaten gelöscht. Einzelheiten stehen in der
+  [Datenschutzerklärung](https://entscheidsuche.ch/datenschutz).
 - Was die jeweils gewählte LLM-Plattform mit den übermittelten Anfragen
   macht, regeln deren Nutzungsbedingungen — beim Einsatz in einem
   beruflich-juristischen Kontext sind insbesondere Berufsgeheimnis und

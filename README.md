@@ -445,7 +445,7 @@ nicht in diesem Repo.
 
 ## Lizenz
 
-**Code:** [Apache License 2.0](LICENSE)
+**Code:** [Apache License 2.0](LICENSE), Copyright 2026 Verein entscheidsuche.ch (siehe [NOTICE](NOTICE))
 
 **Daten:** Die zugrundeliegenden Gerichtsentscheide sind amtliche Werke
 und stehen gemäss URG Art. 5 nicht unter Urheberrechtsschutz. Die

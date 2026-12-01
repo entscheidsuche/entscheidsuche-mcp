@@ -224,6 +224,71 @@ def test_refresh_cache_writes_one_file_per_month(tmp_path):
     assert later["2026-01-01"]["tool_calls"] == 1
 
 
+def test_month_change_rereads_last_day_of_old_month(tmp_path):
+    """Beim Monatswechsel wird der letzte Tag des alten Monats noch einmal
+    aus dem Log gelesen — auch aus der rotierten Datei. Sonst bliebe er auf
+    dem Stand des letzten Seitenaufrufs im alten Monat stehen."""
+    log_path = tmp_path / "access.log"
+    cache_path = tmp_path / "stats-cache.json"
+    morning = [
+        _log("2026-11-29 09:00:00", "tools/call", "search"),
+        _log("2026-11-30 05:00:00", "tools/call", "search"),
+    ]
+    _write_log(log_path, morning)
+    seen = statistik.refresh_cache(cache_path, log_path, today="2026-11-30")
+    assert seen["2026-11-30"]["tool_calls"] == 1
+
+    # Rest des 30.11. landet nach einer Rotation in access.log.1; im neuen
+    # Monat steht in der aktuellen Datei nur noch der Dezember.
+    afternoon = [
+        _log("2026-11-30 14:00:00", "tools/call", "fetch_document"),
+        _log("2026-11-30 23:59:00", "tools/call", "search"),
+    ]
+    _write_log(tmp_path / "access.log.1", morning + afternoon)
+    _write_log(log_path, [_log("2026-12-01 08:00:00", "tools/call", "search")])
+
+    combined = statistik.refresh_cache(cache_path, log_path, today="2026-12-01")
+    assert combined["2026-11-30"]["tool_calls"] == 3
+    assert combined["2026-11-30"]["hours_tools"][14] == 1
+    assert combined["2026-11-29"]["tool_calls"] == 1
+    assert combined["2026-12-01"]["tool_calls"] == 1
+    nov = json.loads((tmp_path / "stats-2026-11.json").read_text())
+    assert nov["final"] is True and nov["tail_checked"] is True
+
+
+def test_final_month_without_tail_check_is_repaired_once(tmp_path):
+    """Ein Monat, den ein älterer Stand ohne Nachlese abgeschlossen hat, wird
+    einmal repariert. Fehlt das Log des Tages inzwischen, bleibt der
+    Cache-Stand unverändert."""
+    log_path = tmp_path / "access.log"
+    cache_path = tmp_path / "stats-cache.json"
+    full_day = [
+        _log("2026-11-30 05:00:00", "tools/call", "search"),
+        _log("2026-11-30 14:00:00", "tools/call", "search"),
+    ]
+    _write_log(log_path, full_day[:1])
+    statistik.refresh_cache(cache_path, log_path, today="2026-11-30")
+    # alter Stand: abgeschlossen, ohne tail_checked
+    nov_file = tmp_path / "stats-2026-11.json"
+    raw = json.loads(nov_file.read_text())
+    raw["final"] = True
+    del raw["tail_checked"]
+    nov_file.write_text(json.dumps(raw))
+
+    _write_log(log_path, full_day + [_log("2026-12-01 08:00:00", "ping")])
+    repaired = statistik.refresh_cache(cache_path, log_path, today="2026-12-01")
+    assert repaired["2026-11-30"]["tool_calls"] == 2
+    assert json.loads(nov_file.read_text())["tail_checked"] is True
+
+    # Log des Tages gelöscht: der Cache-Stand bleibt.
+    _write_log(log_path, [_log("2026-12-01 08:00:00", "ping")])
+    raw = json.loads(nov_file.read_text())
+    del raw["tail_checked"]
+    nov_file.write_text(json.dumps(raw))
+    kept = statistik.refresh_cache(cache_path, log_path, today="2026-12-01")
+    assert kept["2026-11-30"]["tool_calls"] == 2
+
+
 # ---------------------------------------------------------------------------
 # Auth
 # ---------------------------------------------------------------------------

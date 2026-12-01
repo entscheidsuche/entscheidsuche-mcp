@@ -412,6 +412,11 @@ def save_cache(path: Path, cache: dict[str, dict]) -> None:
 #     setzt fort (Resumierbarkeit).
 #   * Der laufende Monat (``final: false``) wird bei jedem Aufruf inkrementell
 #     aus der aktuellen (nicht rotierten) Log-Datei fortgeschrieben.
+#   * Beim Monatswechsel wird der alte Monat vor dem Abschluss einmal aus dem
+#     Log nachgelesen (ab seinem letzten erfassten Tag, inkl. rotierter
+#     Dateien). Sonst bliebe sein letzter Tag auf dem Stand des letzten
+#     Seitenaufrufs im alten Monat stehen. ``tail_checked: true`` hält fest,
+#     dass das geschehen ist.
 #
 # Sessions werden binär genau einem Monat zugeordnet (dem Start-/Init-Monat) —
 # das ist die vom Betreiber gewünschte harte Monatsgrenze, keine anteilige
@@ -429,12 +434,13 @@ def _month_file(cache_dir: Path, ym: str) -> Path:
 
 
 def _write_month(cache_dir: Path, ym: str, days: dict[str, dict],
-                 final: bool) -> None:
+                 final: bool, tail_checked: bool = False) -> None:
     cache_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "schema_version": 3,
         "month": ym,
         "final": final,
+        "tail_checked": tail_checked,
         "generated": datetime.now().isoformat(timespec="seconds"),
         "days": {d: _aggregate_to_json(v) for d, v in days.items()},
     }
@@ -456,6 +462,16 @@ def _read_month(path: Path) -> tuple[dict[str, dict], bool]:
             for d, v in (raw.get("days") or {}).items()
             if isinstance(v, dict)}
     return days, bool(raw.get("final"))
+
+
+def _tail_checked(path: Path) -> bool:
+    """Wurde das Monatsende dieser Monatsdatei bereits aus dem Log
+    nachgelesen? Dateien ohne das Feld (ältere Stände) gelten als ungeprüft."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return bool(raw.get("tail_checked"))
 
 
 def _load_all_months(cache_dir: Path) -> dict[str, tuple[dict[str, dict], bool]]:
@@ -572,7 +588,10 @@ def _backfill_months(cache_dir: Path, log_path: Path,
     def _flush(ym: str, chunk: list[dict]) -> None:
         nonlocal seen_current
         month_days = aggregate_per_day(chunk)
-        _write_month(cache_dir, ym, month_days, final=(ym < current_month))
+        # Der Backfill liest das ganze Log; ein vergangener Monat ist damit
+        # vollständig und braucht keine Nachlese mehr.
+        _write_month(cache_dir, ym, month_days, final=(ym < current_month),
+                     tail_checked=(ym < current_month))
         if ym == current_month:
             seen_current = True
 
@@ -663,6 +682,42 @@ def _refresh_current_month(cache_dir: Path, log_path: Path,
         _write_month(cache_dir, current_month, days_acc, final=False)
 
 
+def _catch_up_months(log_path: Path,
+                     pending: dict[str, dict[str, dict]]) -> dict[str, dict[str, dict]]:
+    """Monatsende vergangener Monate aus dem Log nachlesen.
+
+    ``pending`` enthält je Monat die bisher erfassten Tage. Gelesen wird je
+    Monat ab seinem letzten erfassten Tag bis zum Monatsende, aus allen
+    Log-Dateien (auch den rotierten), in einem Durchgang. Ein Tag wird nur
+    ersetzt, wenn das Log für ihn mindestens so viele Aufrufe enthält wie
+    der Cache — ist das Log dieses Tages schon (teilweise) gelöscht, bleibt
+    der Cache-Stand stehen.
+    """
+    since = {ym: max(days.keys(), default=ym + "-01")
+             for ym, days in pending.items()}
+    by_day: dict[str, list[dict]] = defaultdict(list)
+    for line in iter_log_lines(log_path):
+        ym = line[:7]
+        if ym not in since or line[:10] < since[ym]:
+            continue
+        row = _parse_line(line)
+        if row is not None and row["date"][:7] == ym:
+            by_day[row["date"]].append(row)
+
+    out = {ym: dict(days) for ym, days in pending.items()}
+    for day in sorted(by_day):
+        rows = by_day.pop(day)
+        rows.sort(key=lambda r: r["ts"])
+        _resolve_apps(rows)
+        agg = aggregate_per_day(rows).get(day)
+        if agg is None:
+            continue
+        old = out[_month_of(day)].get(day)
+        if old is None or agg["total"] >= old["total"]:
+            out[_month_of(day)][day] = agg
+    return out
+
+
 def refresh_cache(cache_path: Path, log_path: Path,
                   today: Optional[str] = None) -> dict[str, dict]:
     """Monats-partitionierte, resumierbare Aggregation.
@@ -680,13 +735,28 @@ def refresh_cache(cache_path: Path, log_path: Path,
 
     months = _load_all_months(cache_dir)
 
-    # 1. Vergangene, noch offene Monate IN PLACE finalisieren — die Daten
-    #    liegen bereits aggregiert vor, kein erneutes Log-Lesen nötig.
-    for ym in list(months):
-        days_m, final_m = months[ym]
-        if ym < current_month and not final_m:
+    # 1. Vergangene Monate abschliessen. Vorher wird ihr Monatsende einmal
+    #    aus dem Log nachgelesen: der Cache kennt den letzten Tag nur bis zum
+    #    letzten Seitenaufruf im alten Monat. Das gilt auch für Monate, die
+    #    ein älterer Stand ohne diese Nachlese abgeschlossen hat.
+    pending = {
+        ym: days_m for ym, (days_m, final_m) in months.items()
+        if ym < current_month
+        and not (final_m and _tail_checked(_month_file(cache_dir, ym)))
+    }
+    if pending:
+        checked = True
+        try:
+            caught_up = _catch_up_months(log_path, pending)
+        except OSError as exc:
+            # Log nicht lesbar: mit dem Cache-Stand abschliessen und die
+            # Nachlese beim nächsten Aufruf erneut versuchen.
+            log.warning("Monatsende nicht nachlesbar: %s", exc)
+            caught_up, checked = pending, False
+        for ym, days_m in caught_up.items():
             try:
-                _write_month(cache_dir, ym, days_m, final=True)
+                _write_month(cache_dir, ym, days_m, final=True,
+                             tail_checked=checked)
             except OSError as exc:
                 log.warning("Monat %s nicht finalisierbar: %s", ym, exc)
             months[ym] = (days_m, True)
