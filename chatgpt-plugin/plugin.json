@@ -96,8 +96,8 @@
               "prompt": "Find recent decisions of the US Supreme Court on qualified immunity."
             },
             {
-              "description": "Generic writing task without any need for court decisions.",
-              "prompt": "Write a short birthday poem for my colleague Anna."
+              "description": "Generate legal documents; the plugin will only provide cases and does not generate documents – generating documents can then be done by the AI tools using the API.",
+              "prompt": "Generate a judgement regading the obligations of a landlord in case of a broken heating."
             }
           ]
         }

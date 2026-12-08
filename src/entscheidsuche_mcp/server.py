@@ -522,6 +522,10 @@ def _compat_streamable_http_app(mcp_app, mcp_path: str, json_response_mode: bool
 # Methoden, deren Ergebnis nur von der Server-Version abhängt.
 _CACHEABLE_LISTS = ("server/discover", "tools/list", "resources/list", "prompts/list")
 
+# Sprachen für `server_info`: Entscheide liegen in de/fr/it vor; die
+# KI-Suche versteht Anfragen zusätzlich auf Englisch.
+SERVER_INFO_LANGUAGES = ["de", "fr", "it", "en"]
+
 _READ_ONLY = ToolAnnotations(
     read_only_hint=True,
     destructive_hint=False,
@@ -1100,22 +1104,18 @@ def build_server() -> MCPServer:
     @mcp.tool(
         title="Server info",
         description=(
-            "Version and configured endpoints of this MCP server for Swiss "
-            "case law."
+            "Name, version, supported languages and tools of this MCP server "
+            "for Swiss case law."
         ),
         annotations=_READ_ONLY,
     )
     async def server_info(ctx: Context) -> dict[str, Any]:
-        client = _client(ctx)
+        # Bewusst ohne interne Adressen oder Modellnamen (OpenAI-Prüfregeln:
+        # keine internen Kennungen in Tool-Antworten).
         return {
             "name": "entscheidsuche-mcp",
             "version": __version__,
-            "search_url": client.es_url,
-            "semantic_search": client.semantic_available,
-            "embedding_model": client.embed_big_model if client.semantic_available else None,
-            "facets_url": client.facets_url,
-            "languages": [l.value for l in Language],
-            "sort_orders": [s.value for s in SortOrder],
+            "languages": SERVER_INFO_LANGUAGES,
             "tools": [name for name, _title, _desc in TOOL_SUMMARY],
         }
 

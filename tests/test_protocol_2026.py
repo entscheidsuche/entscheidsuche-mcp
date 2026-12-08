@@ -376,3 +376,20 @@ def test_statistik_separates_probe_errors():
     old = statistik._aggregate_to_json(day)
     del old["probe_errors"]
     assert statistik._aggregate_from_json(old)["probe_errors"] == 0
+
+
+
+async def test_server_info_has_no_internal_fields():
+    """server_info liefert nur name, version, languages und tools."""
+    async with _Server() as server:
+        call = await server.modern(
+            "tools/call", {"name": "server_info", "arguments": {}}, name="server_info"
+        )
+    assert call.status_code == 200
+    result = call.json()["result"]
+    assert result.get("isError") is not True
+    info = result["structuredContent"]
+    assert set(info) == {"name", "version", "languages", "tools"}
+    assert info["version"] == __version__
+    assert info["languages"] == ["de", "fr", "it", "en"]
+    assert "server_info" in info["tools"]
