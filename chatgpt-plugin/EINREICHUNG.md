@@ -26,13 +26,15 @@ ZIP erzeugen (im Ordner `chatgpt-plugin`, damit `plugin.json` im Wurzelverzeichn
 1. **Demo-Video.** `extensions.com.openai.review.demo_recording_url` ist leer.
    OpenAI verlangt eine für die Prüfer abrufbare Aufnahme, die die Testfälle
    zeigt. Ablauf siehe unten. Die Adresse vor dem Zippen eintragen.
-2. **Kategorie.** `interface.category` steht auf `Productivity`, weil die
-   Dokumentation nur diesen und `Developer Tools` als Beispiele nennt. Die
-   vollständige Liste zeigt erst das Portal; dort die passendste wählen und
-   den Wert im Manifest angleichen.
-3. **Nutzungsbedingungen.** `termsOfServiceURL` ist für die Prüfung Pflicht
-   und zeigt vorläufig auf `https://entscheidsuche.ch/dataUsage`. Ob diese
-   Seite als Nutzungsbedingungen taugt, ist zu entscheiden.
+2. **Kategorie.** `interface.category` steht auf `Education & Research`
+   (Hinweis des Portals: «Productivity» passte nicht). Die verbindliche Liste
+   zeigt nur das Portal; den Wert dort wählen und im Manifest angleichen.
+3. **Datenschutz und Nutzungsbedingungen.** Die Seiten auf entscheidsuche.ch
+   werden per JavaScript aufgebaut; der Prüfer sieht dort keinen Text. Daher
+   zeigen `privacyPolicyURL` und `termsOfServiceURL` auf statische Kopien:
+   `https://mcp.entscheidsuche.ch/privacy` und `/terms`
+   (`deploy/privacy.html`, `deploy/terms.html`). Bei Textänderungen in
+   entscheidsuche-vue mitziehen.
 4. **Support-Adresse.** `supportURL` muss eine HTTPS-Adresse sein und zeigt
    auf `https://entscheidsuche.ch/about` (dort steht info@entscheidsuche.ch).
 5. **Locale-Schlüssel der Übersetzungen.** Verwendet sind `de-DE`, `fr-FR`,
