@@ -59,7 +59,8 @@ Streamable-HTTP-Transport gemäß
   mit nur `application/json`, `*/*` oder ohne `Accept` werden ebenfalls
   angenommen.
 - Alle Tools sind als nur lesend annotiert (`readOnlyHint: true`,
-  `destructiveHint: false`, `idempotentHint: true`).
+  `destructiveHint: false`, `idempotentHint: true`) und greifen nur auf den
+  Bestand von entscheidsuche.ch zu (`openWorldHint: false`).
 - Tool-Antworten enthalten das Ergebnis doppelt: als `structuredContent`
   (Objekt gemäß `outputSchema`) und als JSON-Text in `content[0].text`.
 
@@ -437,20 +438,15 @@ Keine.
 
 ### Tool: `server_info`
 
-Versionsinfo und konfigurierte Endpunkte.
+Name, Version, unterstützte Sprachen und Tools des Servers.
 
 #### Antwort
 
 ```jsonc
 {
   "name": "entscheidsuche-mcp",
-  "version": "0.3.3",
-  "search_url": "https://entscheidsuche.ch/_search_KI.php/elasticsearch/_search",
-  "semantic_search": true,
-  "embedding_model": "qwen3-embedding-8b",
-  "facets_url": "https://entscheidsuche.ch/docs/Facetten.json",
-  "languages": ["de", "fr", "it"],
-  "sort_orders": ["relevance", "date", "scrapedate"],
+  "version": "0.3.4",
+  "languages": ["de", "fr", "it", "en"],
   "tools": ["search", "semantic_search", "keyword_search", "search_by_case_number", "fetch_document", "fetch", "list_hierarchy", "list_facets", "server_info"]
 }
 ```
@@ -587,6 +583,15 @@ Die Meldungen enthalten keine internen URLs. Protokollfehler (ungültiges JSON,
 unbekannte Methode) werden als JSON-RPC-Fehler gemäß Spec beantwortet.
 
 ---
+
+## Änderungen in Version 0.3.4
+
+- **`server_info`** liefert nur noch `name`, `version`, `languages` (jetzt mit
+  `en`) und `tools`. Die internen Felder `search_url`, `semantic_search`,
+  `embedding_model`, `facets_url` und `sort_orders` entfallen; die zulässigen
+  Sortierungen stehen weiterhin im Eingabeschema der Such-Tools.
+- **Tool-Annotationen:** `openWorldHint` ist jetzt `false`, weil die Tools nur
+  den Bestand von entscheidsuche.ch lesen.
 
 ## Änderungen in Version 0.3.3
 

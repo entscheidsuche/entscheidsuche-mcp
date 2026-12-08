@@ -95,7 +95,7 @@ async def test_modern_tools_list_and_call_without_initialize():
         "readOnlyHint": True,
         "destructiveHint": False,
         "idempotentHint": True,
-        "openWorldHint": True,
+        "openWorldHint": False,
     }
     assert call.status_code == 200
     result = call.json()["result"]

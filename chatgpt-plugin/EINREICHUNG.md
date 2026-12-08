@@ -111,15 +111,14 @@ italienische Fassung fehlt auf der Website bisher ganz.
 ## Durchsicht der Tools gegen die Richtlinien
 
 Erfüllt: Alle neun Tools setzen `readOnlyHint: true`, `destructiveHint:
-false` und `openWorldHint: true`; jedes hat eine Beschreibung mit Zweck,
+false` und `openWorldHint: false` (seit 0.3.4; die Tools lesen nur den
+Bestand von entscheidsuche.ch); jedes hat eine Beschreibung mit Zweck,
 Verhalten und Grenzen; keine Werbung, keine Vergleiche mit anderen Diensten.
 
 Zur Entscheidung, bisher nicht geändert:
 
-- `server_info` gibt interne Adressen aus (`search_url`, `facets_url`,
-  `embedding_model`). Die Prüfregeln verlangen Antworten ohne interne
-  Kennungen. Vorschlag: die drei Felder weglassen, Name und Version
-  behalten.
+- Erledigt in 0.3.4: `server_info` gibt keine internen Adressen mehr aus,
+  nur noch `name`, `version`, `languages` und `tools`.
 - `fetch` und `fetch_document` sowie `search`, `semantic_search` und
   `keyword_search` überschneiden sich. Verboten ist das nicht; die
   Beschreibungen sagen, worin sie sich unterscheiden.

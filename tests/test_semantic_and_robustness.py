@@ -680,7 +680,7 @@ async def test_registered_tools_and_annotations():
         assert tool.annotations is not None, tool.name
         assert tool.annotations.read_only_hint is True, tool.name
         assert tool.annotations.destructive_hint is False, tool.name
-        assert tool.annotations.open_world_hint is True, tool.name
+        assert tool.annotations.open_world_hint is False, tool.name
 
     # `fetch` ist ein Alias: gleiche Parameter wie `fetch_document`
     assert tools["fetch"].input_schema["properties"].keys() == tools["fetch_document"].input_schema["properties"].keys()
