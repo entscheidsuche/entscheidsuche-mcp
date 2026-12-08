@@ -92,11 +92,14 @@ async def test_modern_tools_list_and_call_without_initialize():
     tools = listing.json()["result"]["tools"]
     assert len(tools) == 9
     assert tools[0]["annotations"] == {
+        "title": tools[0]["title"],
         "readOnlyHint": True,
         "destructiveHint": False,
         "idempotentHint": True,
         "openWorldHint": False,
     }
+    for tool in tools:
+        assert tool["annotations"]["title"] == tool["title"]
     assert call.status_code == 200
     result = call.json()["result"]
     assert result["isError"] is True

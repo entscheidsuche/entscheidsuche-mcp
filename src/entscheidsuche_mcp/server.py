@@ -526,7 +526,13 @@ _CACHEABLE_LISTS = ("server/discover", "tools/list", "resources/list", "prompts/
 # KI-Suche versteht Anfragen zusätzlich auf Englisch.
 SERVER_INFO_LANGUAGES = ["de", "fr", "it", "en"]
 
-_READ_ONLY = ToolAnnotations(
+def _read_only(title: str) -> ToolAnnotations:
+    """Annotationen inkl. `title` (Anthropic-Directory prüft den Titel auch in
+    den Annotationen; Tool.title bleibt zusätzlich gesetzt)."""
+    return ToolAnnotations(title=title, **_READ_ONLY_HINTS)
+
+
+_READ_ONLY_HINTS = dict(
     read_only_hint=True,
     destructive_hint=False,
     idempotent_hint=True,
@@ -783,7 +789,7 @@ def build_server() -> MCPServer:
     @mcp.tool(
         title="Search Swiss case law (default)",
         description=_SEARCH_DESCRIPTION,
-        annotations=_READ_ONLY,
+        annotations=_read_only("Search Swiss case law (default)"),
     )
     async def search(
         ctx: Context,
@@ -887,7 +893,7 @@ def build_server() -> MCPServer:
     @mcp.tool(
         title="AI search by meaning (semantic search)",
         description=_SEMANTIC_DESCRIPTION,
-        annotations=_READ_ONLY,
+        annotations=_read_only("AI search by meaning (semantic search)"),
     )
     async def semantic_search(
         ctx: Context,
@@ -933,7 +939,7 @@ def build_server() -> MCPServer:
     @mcp.tool(
         title="Keyword search (exact terms)",
         description=_KEYWORD_DESCRIPTION,
-        annotations=_READ_ONLY,
+        annotations=_read_only("Keyword search (exact terms)"),
     )
     async def keyword_search(
         ctx: Context,
@@ -987,7 +993,7 @@ def build_server() -> MCPServer:
             "that court and date of the hit match the citation you were given. "
             + _FULL_TEXT_NOTE
         ),
-        annotations=_READ_ONLY,
+        annotations=_read_only("Search by case number"),
     )
     async def search_by_case_number(
         ctx: Context,
@@ -1039,7 +1045,7 @@ def build_server() -> MCPServer:
     @mcp.tool(
         title="Fetch decision (full text)",
         description=_FETCH_DESCRIPTION,
-        annotations=_READ_ONLY,
+        annotations=_read_only("Fetch decision (full text)"),
     )
     async def fetch_document(
         ctx: Context,
@@ -1051,7 +1057,7 @@ def build_server() -> MCPServer:
     @mcp.tool(
         title="Fetch decision (alias of fetch_document)",
         description=_FETCH_DESCRIPTION + " Identical to `fetch_document`.",
-        annotations=_READ_ONLY,
+        annotations=_read_only("Fetch decision (alias of fetch_document)"),
     )
     async def fetch(
         ctx: Context,
@@ -1071,7 +1077,7 @@ def build_server() -> MCPServer:
             "the decisions matching a keyword query. Use the IDs in the "
             "`hierarchy` filter of the search tools."
         ),
-        annotations=_READ_ONLY,
+        annotations=_read_only("List courts with decision counts"),
     )
     async def list_hierarchy(
         ctx: Context,
@@ -1094,7 +1100,7 @@ def build_server() -> MCPServer:
             "German, French and Italian. The `id` fields can be used in the "
             "`hierarchy` filter of the search tools."
         ),
-        annotations=_READ_ONLY,
+        annotations=_read_only("Court tree with names (canton / court / chamber)"),
     )
     async def list_facets(ctx: Context) -> FacetsResponse:
         nodes = await _guard(_client(ctx).list_facets())
@@ -1109,7 +1115,7 @@ def build_server() -> MCPServer:
             "Name, version, supported languages and tools of this MCP server "
             "for Swiss case law."
         ),
-        annotations=_READ_ONLY,
+        annotations=_read_only("Server info"),
     )
     async def server_info(ctx: Context) -> dict[str, Any]:
         # Bewusst ohne interne Adressen oder Modellnamen (OpenAI-Prüfregeln:
