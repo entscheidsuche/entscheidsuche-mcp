@@ -41,7 +41,7 @@ ist öffentlich.
 ## Claude (Web, Desktop und mobile App)
 
 entscheidsuche.ch ist seit Dezember 2026 im
-[Connectors-Verzeichnis](https://claude.com/connectors) von Anthropic
+Connectors-Verzeichnis von Anthropic
 gelistet. Verzeichnis-Connectors stehen in allen Tarifen zur Verfügung,
 auch im Free-Tarif. Einmal verbunden, ist der Connector im Web, in der
 Desktop-App, in den mobilen Apps und in Claude Code verfügbar.
@@ -265,7 +265,7 @@ Werkzeug-Symbol klicken und die Tools aktivieren.
 
 > **Voraussetzung:** GitHub Copilot Pro, Pro+, Business oder Enterprise.
 >
-> Doku: <https://code.visualstudio.com/docs/copilot/customization/mcp-servers>
+> Doku: <https://code.visualstudio.com/docs/agent-customization/mcp-servers>
 
 ---
 
@@ -289,8 +289,6 @@ Alternativ über die UI: **Settings → MCP → Add new MCP server**.
 > **Voraussetzung:** Cursor (gratis Tier verfügbar; bezahlte Pläne für
 > erweiterte KI-Features). MCP-Funktionalität ist in allen Tiers
 > enthalten.
->
-> Doku: <https://docs.cursor.com/context/model-context-protocol>
 
 ---
 

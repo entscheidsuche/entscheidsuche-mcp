@@ -153,7 +153,7 @@ stehen auf der [Landing Page](https://mcp.entscheidsuche.ch) und in
 [docs/CLIENTS.md](docs/CLIENTS.md). Im Wesentlichen:
 
 **Claude (Web, Desktop, Mobile)**: entscheidsuche.ch ist im
-[Connectors-Verzeichnis](https://claude.com/connectors) gelistet, in allen
+Connectors-Verzeichnis gelistet, in allen
 Tarifen inkl. Free. Unter
 [claude.ai/customize/connectors](https://claude.ai/customize/connectors)
 → *Discover* nach `entscheidsuche` suchen und *Connect to Claude* wählen.
