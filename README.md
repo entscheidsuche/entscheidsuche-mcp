@@ -152,6 +152,12 @@ Ausführliche, client-spezifische Anleitungen mit Voraussetzungen
 stehen auf der [Landing Page](https://mcp.entscheidsuche.ch) und in
 [docs/CLIENTS.md](docs/CLIENTS.md). Im Wesentlichen:
 
+**Claude (Web, Desktop, Mobile)**: entscheidsuche.ch ist im
+[Connectors-Verzeichnis](https://claude.com/connectors) gelistet, in allen
+Tarifen inkl. Free. Unter
+[claude.ai/customize/connectors](https://claude.ai/customize/connectors)
+→ *Discover* nach `entscheidsuche` suchen und *Connect to Claude* wählen.
+
 **Claude Code (CLI)**
 
 ```bash
@@ -170,7 +176,8 @@ claude mcp add --transport http entscheidsuche https://mcp.entscheidsuche.ch/mcp
 }
 ```
 
-**Claude Desktop** (stdio-only, daher über die `mcp-remote`-Bridge):
+**Claude Desktop, lokale Konfiguration** (nur als Ausweichlösung; normalerweise
+übernimmt die Desktop-App die Connectors des Claude-Kontos, siehe oben):
 
 ```json
 {

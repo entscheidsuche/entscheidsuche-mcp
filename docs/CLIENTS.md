@@ -25,10 +25,10 @@ ist öffentlich.
 
 | Client | Frontend / Service | MCP-Anbindung | Subscription für MCP |
 | --- | --- | --- | --- |
-| [Claude.ai (Web/App)](#claude-web-und-mobile-app) | claude.ai, iOS/Android, Desktop | Custom Connectors (HTTP) | Claude Pro / Max / Team / Enterprise |
-| [Claude Desktop](#claude-desktop-stdio-bridge) | macOS-/Windows-App | JSON-Config (stdio über Bridge) | gratis möglich, Pro empfohlen |
-| [Claude Code](#claude-code-cli) | Terminal | `claude mcp add` (HTTP nativ) | API-Credits oder Pro/Max-Plan |
-| [Claude API](#claude-api-direkt) | Eigener Code | `mcp_servers` im Tools-Aufruf | API-Konto (pay-as-you-go) |
+| [Claude (Web, Desktop, Mobile)](#claude-web-desktop-und-mobile-app) | claude.ai, Desktop-App, iOS/Android | Connectors-Verzeichnis | alle Tarife, auch Free |
+| [Claude Desktop, lokal](#claude-desktop-lokale-konfiguration-ausweichlösung) | macOS-/Windows-App | JSON-Config (stdio über Bridge), nur Ausweichlösung | gratis |
+| [Claude Code](#claude-code-cli) | Terminal | Konto-Connectors oder `claude mcp add` (HTTP nativ) | Pro / Max / Team / Enterprise oder API-Credits |
+| [Claude API](#claude-api-direkt) | Eigener Code | `mcp_servers` + `mcp_toolset` (Beta) | API-Konto (pay-as-you-go) |
 | [ChatGPT](#chatgpt) | chatgpt.com, Desktop | Plugins → «Add custom MCP server» | ChatGPT Plus / Pro / Business / Enterprise / Edu |
 | [Perplexity](#perplexity) | perplexity.ai, Desktop, Mobile | Connectors (MCP) | Perplexity Pro / Enterprise (sich entwickelnd) |
 | [VS Code + Copilot](#vs-code-mit-github-copilot) | VS Code | `.vscode/mcp.json` | GitHub Copilot Pro o.ä. |
@@ -38,48 +38,56 @@ ist öffentlich.
 
 ---
 
-## Claude (Web und mobile App)
+## Claude (Web, Desktop und mobile App)
 
-Wer ein Claude-Konto mit Pro-, Max-, Team- oder Enterprise-Plan hat, kann
-den Server als **Custom Connector** anlegen — der ist dann im Web, in der
-mobilen App und in der Desktop-App gleichzeitig verfügbar.
+entscheidsuche.ch ist seit Dezember 2026 im
+[Connectors-Verzeichnis](https://claude.com/connectors) von Anthropic
+gelistet. Verzeichnis-Connectors stehen in allen Tarifen zur Verfügung,
+auch im Free-Tarif. Einmal verbunden, ist der Connector im Web, in der
+Desktop-App, in den mobilen Apps und in Claude Code verfügbar.
 
-1. claude.ai → **Settings → Connectors** (in einigen Tarifen
-   **Settings → Integrations**).
-2. *„Add custom connector"* wählen.
-3. Eintragen:
-   - **Name:** `entscheidsuche`
-   - **Remote MCP server URL:** `https://mcp.entscheidsuche.ch/mcp`
-   - **Authentication:** *None*
-   - **Transport:** *Streamable HTTP* (nicht *SSE* — SSE ist nur Legacy-Fallback).
-4. Bestätigen — die Tools `search`, `semantic_search`, `keyword_search`,
-   `search_by_case_number`, `fetch_document`, `fetch`, `list_hierarchy`,
-   `list_facets`, `server_info` müssen anschliessend in der Tool-Liste
-   erscheinen.
+1. [claude.ai/customize/connectors](https://claude.ai/customize/connectors)
+   öffnen (**Customize → Connectors**; in der Desktop-App **Customize** in
+   der Seitenleiste, dann **Connectors**).
+2. *„Discover"* wählen, im Suchfeld `entscheidsuche` eingeben und den
+   Eintrag *entscheidsuche.ch – Swiss Court Decisions* öffnen.
+3. *„Connect to Claude"* wählen. Eine Anmeldung ist nicht nötig; der
+   Connector ist sofort verbunden.
+4. Im Chat über **+** → *Connectors* prüfen, dass entscheidsuche.ch
+   eingeschaltet ist. Vor dem ersten Tool-Aufruf kann Claude um Freigabe
+   bitten (*„Allow once"* oder *„Always allow"*). Unter
+   **Customize → Connectors** → entscheidsuche.ch → *Tool permissions*
+   lässt sich das dauerhaft einstellen.
 
-In einer neuen Konversation kann der Connector dann pro Chat aktiviert
-werden (Symbol unter dem Eingabefeld).
+Die Tools `search`, `semantic_search`, `keyword_search`,
+`search_by_case_number`, `fetch_document`, `fetch`, `list_hierarchy`,
+`list_facets` und `server_info` erscheinen anschliessend auf der Seite
+des Connectors.
 
-> **Voraussetzung:** Claude Pro / Max / Team / Enterprise. Custom
-> Connectors sind im Free-Plan nicht verfügbar. Team- und
-> Enterprise-Workspaces können verlangen, dass der Workspace-Admin den
-> Connector zentral freischaltet.
+> **Team und Enterprise:** Ein Owner fügt den Connector für die
+> Organisation hinzu (*„Connect for your team"*, alternativ unter
+> **Organization settings → Connectors**). Mitglieder ohne diese
+> Berechtigung sehen stattdessen *„Request"* und können den Connector
+> damit beim Owner anfragen.
 >
-> Doku: <https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp>
+> Doku: <https://claude.com/docs/connectors/getting-started> ·
+> <https://claude.com/docs/connectors/directory>
 
 ---
 
-## Claude Desktop (stdio-Bridge)
+## Claude Desktop, lokale Konfiguration (Ausweichlösung)
 
-Die Desktop-App liest MCP-Konfigurationen aus
-`claude_desktop_config.json`. Der Pfad:
+In der Regel nicht nötig: Die Desktop-App verwendet dieselben Connectors
+wie das Claude-Konto (siehe oben). Die lokale Konfiguration über
+`claude_desktop_config.json` ist nur noch eine Ausweichlösung, wenn der
+Weg über das Konto nicht zur Verfügung steht. Der Pfad:
 
 - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
 - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
 
-Die Desktop-App spricht historisch nur **stdio**-MCP-Server. Für unseren
-HTTP-Server gibt es die kleine Bridge `mcp-remote`, die per `npx`
-ausgeführt wird:
+Lokal konfigurierte Server spricht die Desktop-App über **stdio** an.
+Für unseren HTTP-Server gibt es die kleine Bridge `mcp-remote`, die per
+`npx` ausgeführt wird:
 
 ```jsonc
 {
@@ -95,10 +103,6 @@ ausgeführt wird:
 Voraussetzung: Node.js 18+ ist installiert (für `npx`). Nach dem
 Speichern Claude Desktop einmal komplett beenden und neu starten.
 
-> **Subscription:** Claude Desktop selbst ist gratis. Wer ein Pro-Konto
-> hat, kann alternativ auf den Web-Connector-Weg ausweichen, ohne lokal
-> Node zu installieren.
->
 > Doku: <https://modelcontextprotocol.io/docs/develop/connect-local-servers> ·
 > `mcp-remote`: <https://www.npmjs.com/package/mcp-remote>
 
@@ -106,35 +110,39 @@ Speichern Claude Desktop einmal komplett beenden und neu starten.
 
 ## Claude Code (CLI)
 
-`claude` (Anthropic CLI) unterstützt Streamable-HTTP-MCP-Server nativ:
+Wer in Claude Code mit dem Claude-Konto angemeldet ist, hat die auf
+claude.ai verbundenen Connectors automatisch zur Verfügung, also auch
+entscheidsuche.ch aus dem Verzeichnis. Sonst (z. B. bei Anmeldung mit
+API-Schlüssel) den Server direkt hinzufügen; Claude Code unterstützt
+Streamable HTTP nativ:
 
 ```bash
 claude mcp add --transport http entscheidsuche https://mcp.entscheidsuche.ch/mcp
 ```
 
-Der Server steht danach in jeder `claude`-Session zur Verfügung. Status
-prüfen mit `claude mcp list`, entfernen mit
+Status prüfen mit `claude mcp list`, entfernen mit
 `claude mcp remove entscheidsuche`.
 
-> **Voraussetzung:** Claude Code (Installation per
-> `npm install -g @anthropic-ai/claude-code`) und ein Anthropic-Konto mit
-> API-Credits oder ein Pro-/Max-Plan.
+> **Voraussetzung:** Claude Code und ein Claude-Konto mit Pro-, Max-,
+> Team- oder Enterprise-Plan oder ein Anthropic-API-Konto mit Credits.
 >
-> Doku: <https://docs.claude.com/en/docs/claude-code/mcp>
+> Doku: <https://code.claude.com/docs/en/mcp>
 
 ---
 
 ## Claude API (direkt)
 
-Wer eigene Anwendungen baut, kann den Server in jedem `messages`-Aufruf
-über das `mcp_servers`-Feld einbinden — ohne lokal etwas zu installieren:
+Wer eigene Anwendungen baut, kann den Server über den MCP-Connector der
+Messages API einbinden, ohne lokal etwas zu installieren. Der Server
+wird in `mcp_servers` deklariert, seine Tools werden mit einem
+`mcp_toolset` in `tools` freigeschaltet:
 
 ```python
 import anthropic
 
 client = anthropic.Anthropic()
-resp = client.messages.create(
-    model="claude-sonnet-4-6",
+resp = client.beta.messages.create(
+    model="claude-sonnet-5-5",
     max_tokens=2048,
     mcp_servers=[
         {
@@ -143,17 +151,20 @@ resp = client.messages.create(
             "name": "entscheidsuche",
         }
     ],
+    tools=[{"type": "mcp_toolset", "mcp_server_name": "entscheidsuche"}],
     messages=[{"role": "user", "content": "Suche Bundesgerichtsentscheide zu BGE 142 III 1."}],
-    extra_headers={"anthropic-beta": "mcp-client-2025-04-04"},
+    betas=["mcp-client-2025-11-20"],
 )
 print(resp.content)
 ```
 
 > **Voraussetzung:** Anthropic-API-Konto mit Pay-as-you-go-Credits.
-> Der MCP-Connector-Beta-Header ist Stand 2025/2026 nötig — Name kann
-> wechseln, daher Doku konsultieren.
+> Der MCP-Connector ist eine Beta-Funktion (Header
+> `mcp-client-2025-11-20`; der frühere Header `mcp-client-2025-04-04`
+> ist abgekündigt). Name und Format können sich ändern, daher Doku
+> konsultieren.
 >
-> Doku: <https://docs.claude.com/en/docs/agents-and-tools/mcp-connector>
+> Doku: <https://platform.claude.com/docs/en/agents-and-tools/mcp-connector>
 
 ---
 
